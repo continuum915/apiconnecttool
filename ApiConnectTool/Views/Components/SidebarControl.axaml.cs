@@ -236,6 +236,11 @@ namespace ApiConnectTool.Views.Components
             if (sender is MenuItem { Tag: CollectionFolder folder }) Panel?.MoveFolderDownCommand.Execute(folder);
         }
 
+        private void OnDuplicateFolderClick(object? sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem { Tag: CollectionFolder folder }) Panel?.DuplicateFolderCommand.Execute(folder);
+        }
+
         private void OnRenameFolderClick(object? sender, RoutedEventArgs e)
         {
             if (sender is MenuItem { Tag: CollectionFolder folder }) BeginRename(folder);

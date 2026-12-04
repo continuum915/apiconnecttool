@@ -552,6 +552,23 @@ public partial class CollectionsViewModel : ObservableObject
         RaiseNodeAdded(folder);
     }
 
+    /// <summary>Copies a folder with everything in it, right after the original, as
+    /// "Copy of ..." (made unique among its sibling folders), and selects the copy.</summary>
+    [RelayCommand]
+    private void DuplicateFolder(CollectionFolder? folder)
+    {
+        var collection = folder is null ? null : Collections.FirstOrDefault(candidate => candidate.Folders.Contains(folder));
+        if (folder is null || collection is null)
+        {
+            return;
+        }
+
+        var siblingNames = collection.Folders.Where(f => f.ParentFolderId == folder.ParentFolderId).Select(f => f.Name);
+        var copy = CollectionTreeMoves.DuplicateFolder(collection, folder, NextName(siblingNames, $"Copy of {folder.Name}"));
+        Commit();
+        RaiseNodeAdded(copy);
+    }
+
     [RelayCommand]
     private void RenameFolder(CollectionFolder? folder)
     {

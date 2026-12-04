@@ -133,6 +133,40 @@ public class CollectionsViewModelFolderMovingTests
     }
 
     [Fact]
+    public void DuplicateFolder_CopiesItsSubfoldersAndRequestsRightAfterTheOriginal()
+    {
+        IReadOnlyList<object>? revealed = null;
+        _vm.NodeAdded += path => revealed = path;
+
+        _vm.DuplicateFolderCommand.Execute(_users);
+
+        Assert.Equal(new[] { "Users", "Copy of Users", "Orders" }, FolderNames(_api, null));
+        var copy = _api.Folders.Single(f => f.Name == "Copy of Users");
+        var adminCopy = _api.Folders.Single(f => f.ParentFolderId == copy.Id);
+        Assert.Equal("Admin", adminCopy.Name);
+        Assert.NotEqual(_admin.Id, adminCopy.Id);
+        var listCopy = _api.Requests.Single(r => r.FolderId == copy.Id);
+        var secretCopy = _api.Requests.Single(r => r.FolderId == adminCopy.Id);
+        Assert.Equal(("list", "secret"), (listCopy.Name, secretCopy.Name));
+        Assert.NotEqual(_list.Id, listCopy.Id);
+        Assert.Equal(_users.Id, _list.FolderId);
+        Assert.Equal(_admin.Id, _secret.FolderId);
+        Assert.Same(copy, Assert.IsType<FolderTreeNode>(revealed![^1]).Folder);
+        Assert.Equal(1, _persistCount);
+    }
+
+    [Fact]
+    public void DuplicateFolder_TwiceAndNested_GetsUniqueNamesAmongItsSiblings()
+    {
+        _vm.DuplicateFolderCommand.Execute(_users);
+        _vm.DuplicateFolderCommand.Execute(_users);
+        _vm.DuplicateFolderCommand.Execute(_admin);
+
+        Assert.Equal(new[] { "Users", "Copy of Users 1", "Copy of Users", "Orders" }, FolderNames(_api, null));
+        Assert.Equal(new[] { "Admin", "Copy of Admin" }, FolderNames(_api, _users.Id));
+    }
+
+    [Fact]
     public async Task DeleteNestedFolder_MovesItsContentsUpToItsParent()
     {
         _vm.DeleteConfirmationHandler = (_, _) => Task.FromResult(true);

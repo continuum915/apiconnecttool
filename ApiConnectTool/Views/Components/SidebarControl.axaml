@@ -280,6 +280,7 @@
                                         <MenuItem Header="{DynamicResource Str.Menu.Collection.AddRequest}" Tag="{Binding Folder}" Click="OnAddRequestToFolderClick"/>
                                         <MenuItem Header="{DynamicResource Str.Navigator.AddSubfolder}" Tag="{Binding Folder}" Click="OnAddSubfolderClick"/>
                                         <MenuItem Header="{DynamicResource Str.Navigator.Rename}" Tag="{Binding Folder}" Click="OnRenameFolderClick"/>
+                                        <MenuItem Header="{DynamicResource Str.Menu.Request.Duplicate}" Tag="{Binding Folder}" Click="OnDuplicateFolderClick"/>
                                         <MenuItem Header="{DynamicResource Str.Navigator.RunFolder}" Tag="{Binding Folder}" Click="OnRunFolderClick"/>
                                         <MenuItem Header="{DynamicResource Str.Navigator.FolderSettings}" Tag="{Binding Folder}" Click="OnFolderSettingsClick"/>
                                         <Separator/>

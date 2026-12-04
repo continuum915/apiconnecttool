@@ -208,6 +208,39 @@ internal static class CollectionTreeMoves
         return (destinations, destinations.FirstOrDefault(d => ReferenceEquals(d.Collection, owner) && d.FolderId == folder.ParentFolderId));
     }
 
+    /// <summary>Copies <paramref name="folder"/> with its subfolders and requests (all with new
+    /// ids, requests keeping their names) into the same parent, right after the original, and
+    /// names the copy <paramref name="name"/>. Returns the copy.</summary>
+    public static CollectionFolder DuplicateFolder(RequestCollection collection, CollectionFolder folder, string name)
+    {
+        var subtree = SubtreeIds(collection, folder);
+        var idMap = subtree.ToDictionary(id => id, _ => Guid.NewGuid());
+        var copies = collection.Folders.Where(f => subtree.Contains(f.Id)).Select(original => new CollectionFolder
+        {
+            Id = idMap[original.Id],
+            Name = original.Name,
+            SortOrder = original.SortOrder,
+            Auth = original.Auth.Clone(false),
+            ParentFolderId = ReferenceEquals(original, folder) ? folder.ParentFolderId : idMap[original.ParentFolderId!.Value]
+        }).ToList();
+        var requests = collection.Requests.Where(r => r.FolderId is { } id && subtree.Contains(id)).Select(original =>
+        {
+            var copy = original.Clone(newAssertionIds: true);
+            copy.Id = Guid.NewGuid();
+            copy.FolderId = idMap[original.FolderId!.Value];
+            return copy;
+        }).ToList();
+
+        var root = copies.Single(copy => copy.Id == idMap[folder.Id]);
+        root.Name = name;
+        foreach (var copy in copies) collection.Folders.Add(copy);
+        foreach (var copy in requests) collection.Requests.Add(copy);
+        var position = collection.Folders.Where(f => f.ParentFolderId == folder.ParentFolderId && f != root)
+            .OrderBy(f => f.SortOrder).ToList().IndexOf(folder) + 1;
+        RenumberFolders(collection, folder.ParentFolderId, root, position);
+        return root;
+    }
+
     /// <summary>Moves <paramref name="collection"/> to <paramref name="targetIndex"/> in
     /// <paramref name="collections"/>, where the index counts the list without the moved one.</summary>
     public static bool MoveCollection(ObservableCollection<RequestCollection> collections, RequestCollection collection, int targetIndex)
