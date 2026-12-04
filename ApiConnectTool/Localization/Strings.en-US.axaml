@@ -1,6 +1,15 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <x:String x:Key="Str.Request.Timeout">Timeout (seconds)</x:String>
+    <x:String x:Key="Str.Request.TimeoutUseDefault">Use default timeout</x:String>
+    <x:String x:Key="Str.Request.TimeoutFromCollection">The default comes from this request's collection settings.</x:String>
+    <x:String x:Key="Str.Request.TimeoutFromPreferences">The default comes from Preferences.</x:String>
+    <x:String x:Key="Str.Collection.General">General</x:String>
+    <x:String x:Key="Str.Collection.DefaultTimeout">Default timeout (seconds)</x:String>
+    <x:String x:Key="Str.Collection.DefaultTimeoutHelp">Used by this collection's requests that don't set their own timeout.</x:String>
+    <x:String x:Key="Str.Collection.UsePreferencesTimeout">Use the Preferences default ({0} seconds)</x:String>
+    <x:String x:Key="Str.Preferences.DefaultTimeout">Default request timeout (seconds)</x:String>
+    <x:String x:Key="Str.Preferences.DefaultTimeoutHelp">Used by requests that don't set their own timeout, unless their collection sets a default.</x:String>
     <x:String x:Key="Str.Collection.Settings">Collection Settings...</x:String>
     <x:String x:Key="Str.Folder.Settings">Folder Settings...</x:String>
     <x:String x:Key="Str.Auth.Title">Authorization</x:String>

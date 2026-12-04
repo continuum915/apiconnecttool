@@ -10,6 +10,7 @@ public class CollectionSettingsViewModel
     public string Name { get; }
     public VariableEditorViewModel VariableEditor { get; }
     public AuthEditorViewModel AuthEditor { get; }
+    public DefaultTimeoutEditorViewModel DefaultTimeout { get; }
     public CollectionSettingsViewModel(RequestCollection collection, Action save, IOAuthTokenService? oauth = null,
         Workspace? workspace = null, Func<RequestEnvironment?>? environment = null)
     {
@@ -18,6 +19,7 @@ public class CollectionSettingsViewModel
         VariableEditor = new(collection.Variables, save, () => collection.Name);
         AuthEditor = new(collection.Auth, oauth, allowInheritance: false);
         AuthEditor.ConfigureScopes(workspace, collection, environment);
+        DefaultTimeout = new(collection, workspace?.DefaultTimeoutSeconds ?? RequestTimeouts.FactoryDefaultSeconds);
     }
     public void FlushChanges() { _save(); AuthEditor.Dispose(); VariableEditor.Dispose(); }
 }

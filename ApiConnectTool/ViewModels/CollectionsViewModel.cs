@@ -642,7 +642,8 @@ public partial class CollectionsViewModel : ObservableObject
         }
 
         var copy = new RequestCollection { Name = NextName(Collections.Select(c => c.Name), $"Copy of {collection.Name}"),
-            Auth = collection.Auth.Clone(false), Variables = new(collection.Variables.Select(variable => variable.Clone())) };
+            Auth = collection.Auth.Clone(false), Variables = new(collection.Variables.Select(variable => variable.Clone())),
+            DefaultTimeoutSeconds = collection.DefaultTimeoutSeconds };
         foreach (var environment in collection.Environments)
         {
             var environmentCopy = new RequestEnvironment { Name = environment.Name, IsProduction = environment.IsProduction,

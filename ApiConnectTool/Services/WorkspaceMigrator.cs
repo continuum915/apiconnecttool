@@ -18,6 +18,7 @@ internal static class WorkspaceMigrator
         // (defaults to 0), so their existing list position is the order to preserve.
         var wasPreFolderSchema = workspace.SchemaVersion < 3;
         var wasPreInheritanceSchema = workspace.SchemaVersion < 7;
+        var wasPreDefaultTimeoutSchema = workspace.SchemaVersion < 12;
 
         if (workspace.Id == Guid.Empty)
         {
@@ -28,6 +29,12 @@ internal static class WorkspaceMigrator
         if (workspace.SchemaVersion < Workspace.CurrentSchemaVersion)
         {
             workspace.SchemaVersion = Workspace.CurrentSchemaVersion;
+            changed = true;
+        }
+
+        if (workspace.DefaultTimeoutSeconds <= 0)
+        {
+            workspace.DefaultTimeoutSeconds = RequestTimeouts.FactoryDefaultSeconds;
             changed = true;
         }
 
@@ -78,6 +85,8 @@ internal static class WorkspaceMigrator
                 request.Headers ??= new();
                 request.FormData ??= new();
                 request.Auth ??= new();
+                if (wasPreDefaultTimeoutSchema)
+                    changed |= RequestTimeouts.AdoptDefault(request);
                 if (wasPreInheritanceSchema && request.Auth.Type == AuthType.Inherit)
                     request.Auth.Type = AuthType.None;
 

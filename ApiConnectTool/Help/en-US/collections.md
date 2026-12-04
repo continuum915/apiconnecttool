@@ -38,7 +38,7 @@ With a row selected, F2 renames it in place (Enter keeps the new name, Escape re
 
 A collection that has environments shows its active environment at the right of its row. A production environment shows a red **PROD** tag and a red name, so you can see each API's stage at a glance. Change it with the environment picker on the toolbar. See [Environments and Variables](environments).
 
-The search box finds requests across collections. **Collection Settings...** edits a collection's variables and authentication; **Folder Settings...** edits inherited authentication.
+The search box finds requests across collections. **Collection Settings...** edits a collection's variables, authentication and, under **General**, the default timeout for its requests; **Folder Settings...** edits inherited authentication.
 
 Choose **Run Collection...** or **Run Folder...** to run the requests in tree order. See [Collection Runner](collection-runner).
 

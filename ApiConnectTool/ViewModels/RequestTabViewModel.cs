@@ -53,7 +53,18 @@ public partial class RequestTabViewModel : ObservableObject
     private bool _hasRecordedHistory;
     public void RefreshHistoryWarning() => HistoryPersistenceWarning = _hasRecordedHistory ? HistoryWarningProvider?.Invoke() : null;
     public AuthEditorViewModel AuthEditor { get; private set; } = null!;
-    public void RefreshAuthContext() { AuthEditor.ObserveParents(CollectionProvider?.Invoke()); Summary.Recount(); Summary.RefreshProduction(); }
+    public void RefreshAuthContext() { AuthEditor.ObserveParents(CollectionProvider?.Invoke()); Summary.Recount(); Summary.RefreshProduction(); RefreshDefaultTimeout(); }
+
+    /// <summary>Rereads the default timeout (collection, else Preferences) and shows it while the request uses it.</summary>
+    public void RefreshDefaultTimeout()
+    {
+        var collection = CollectionProvider?.Invoke();
+        DefaultTimeoutSource = ApiConnectTool.Services.Localization.DefaultStrings.Get(RequestTimeouts.DefaultSourceKey(collection));
+        if (!UseDefaultTimeout) return;
+        _showingDefaultTimeout = true;
+        TimeoutSeconds = RequestTimeouts.DefaultFor(collection, WorkspaceProvider?.Invoke());
+        _showingDefaultTimeout = false;
+    }
     /// <summary>Tab-header counts and the production strip.</summary>
     public RequestEditorSummary Summary { get; }
     /// <summary>Called after every send with the request snapshot and its result (the Console records it).</summary>
@@ -118,7 +129,13 @@ public partial class RequestTabViewModel : ObservableObject
     [ObservableProperty] private int _selectedOAuthGrantTypeIndex;
     [ObservableProperty] private bool _isPasswordVisible;
     [ObservableProperty] private bool _isSending;
-    [ObservableProperty] private int _timeoutSeconds = 30;
+    /// <summary>The timeout shown and sent: the request's own, or the default it uses while
+    /// <see cref="UseDefaultTimeout"/> is on. Setting it makes it the request's own.</summary>
+    [ObservableProperty] private int _timeoutSeconds = RequestTimeouts.FactoryDefaultSeconds;
+    [ObservableProperty] private bool _useDefaultTimeout = true;
+    /// <summary>Where the default timeout comes from (collection settings or Preferences).</summary>
+    [ObservableProperty] private string _defaultTimeoutSource = string.Empty;
+    private bool _showingDefaultTimeout;
     [ObservableProperty] private bool _followRedirects = true;
     [ObservableProperty] private string _proxyUrl = string.Empty;
     [ObservableProperty] private bool _ignoreCertificateErrors;
@@ -252,7 +269,7 @@ public partial class RequestTabViewModel : ObservableObject
         Body = RequestBody,
         FormData = CopyRows(FormData),
         BodyFilePath = BodyFilePath,
-        TimeoutSeconds = TimeoutSeconds,
+        TimeoutSeconds = UseDefaultTimeout ? null : TimeoutSeconds,
         FollowRedirects = FollowRedirects,
         ProxyUrl = ProxyUrl,
         IgnoreCertificateErrors = IgnoreCertificateErrors,
@@ -334,6 +351,7 @@ public partial class RequestTabViewModel : ObservableObject
             return;
         }
 
+        RefreshDefaultTimeout();
         if (TimeoutSeconds <= 0)
         {
             SetError(ApiConnectTool.Services.Localization.DefaultStrings.Get("Str.Request.TimeoutInvalid"));
@@ -534,7 +552,8 @@ public partial class RequestTabViewModel : ObservableObject
     partial void OnLastSendSucceededChanged(bool value) => OnPropertyChanged(nameof(CanDownloadResponse));
 
     partial void OnFollowRedirectsChanged(bool value) => MarkDirty();
-    partial void OnTimeoutSecondsChanged(int value) => MarkDirty();
+    partial void OnTimeoutSecondsChanged(int value) { if (!_showingDefaultTimeout) { UseDefaultTimeout = false; MarkDirty(); } }
+    partial void OnUseDefaultTimeoutChanged(bool value) { RefreshDefaultTimeout(); MarkDirty(); }
     partial void OnProxyUrlChanged(string value) => MarkDirty();
     partial void OnIgnoreCertificateErrorsChanged(bool value) => MarkDirty();
     partial void OnResponseBytesChanged(byte[] value) { OnPropertyChanged(nameof(HasResponseBytes)); OnPropertyChanged(nameof(HasTextResponse)); OnPropertyChanged(nameof(CanSaveResponse)); }
@@ -589,7 +608,9 @@ public partial class RequestTabViewModel : ObservableObject
         BodyContentType = request.BodyContentType;
         RequestBody = request.Body;
         BodyFilePath = request.BodyFilePath;
-        TimeoutSeconds = request.TimeoutSeconds;
+        UseDefaultTimeout = request.TimeoutSeconds is null;
+        if (request.TimeoutSeconds is { } ownTimeout) TimeoutSeconds = ownTimeout;
+        RefreshDefaultTimeout();
         FollowRedirects = request.FollowRedirects;
         ProxyUrl = request.ProxyUrl;
         IgnoreCertificateErrors = request.IgnoreCertificateErrors;

@@ -62,7 +62,7 @@ public class WorkspaceServiceTests : IDisposable
         var workspace = service.LoadWorkspace();
         var request = workspace.Collections[0].Requests[0];
         Assert.Equal(Workspace.CurrentSchemaVersion, workspace.SchemaVersion);
-        Assert.Equal(30, request.TimeoutSeconds);
+        Assert.Null(request.TimeoutSeconds); // no timeout of its own: it uses the default
         Assert.True(request.FollowRedirects);
         Assert.Empty(request.ProxyUrl);
         Assert.False(request.IgnoreCertificateErrors);

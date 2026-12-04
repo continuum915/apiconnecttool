@@ -82,7 +82,7 @@ public sealed class CollectionRunner(IRequestRunner requestRunner, IProductionSe
                 {
                     run = await requestRunner.RunAsync(request, new() { EnvironmentId = environment?.Id, CollectionEnvironmentId = collectionEnvironment?.Id, Variables = variables, SecretVariableNames = secretNames,
                         ScriptScopes = scriptScopes, RunVariables = variables,
-                        Timeout = TimeSpan.FromSeconds(request.TimeoutSeconds), FollowRedirects = request.FollowRedirects,
+                        Timeout = RequestTimeouts.Resolve(request, collection, workspace), FollowRedirects = request.FollowRedirects,
                         ProxyUrl = request.ProxyUrl, IgnoreCertificateErrors = request.IgnoreCertificateErrors },
                         cancellationToken, configuration.ScriptTimeoutMilliseconds).ConfigureAwait(false);
                 }

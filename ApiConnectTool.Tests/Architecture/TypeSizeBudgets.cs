@@ -9,7 +9,7 @@ internal static class TypeSizeBudgets
     // Change a limit only with a reason in the same change, or split the growing type.
     private static readonly IReadOnlyDictionary<string, int> ExplicitBudgets = new Dictionary<string, int>
     {
-        ["ApiConnectTool.ViewModels.RequestTabViewModel"] = 650, // 570 lines: request editing/execution state; refactoring is deferred.
+        ["ApiConnectTool.ViewModels.RequestTabViewModel"] = 675, // 659 lines: request editing/execution state plus default-timeout display; refactoring is deferred.
         ["ApiConnectTool.Services.RequestExecutionService"] = 575, // 508 lines: HTTP execution, auth, and response capture.
         ["ApiConnectTool.ViewModels.CollectionsViewModel"] = 550, // 497 lines: extracted collection operations, tree, and search.
         ["ApiConnectTool.Services.OpenApiImporter"] = 550, // 480 lines: OpenAPI parsing and request projection.

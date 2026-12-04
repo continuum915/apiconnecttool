@@ -343,7 +343,13 @@
                 <StackPanel Margin="20,16" Spacing="20" MaxWidth="480" HorizontalAlignment="Left">
                     <StackPanel Spacing="6">
                         <TextBlock Text="{DynamicResource Str.Request.Timeout}" FontWeight="SemiBold"/>
-                        <NumericUpDown Value="{Binding TimeoutSeconds}" FormatString="0"/>
+                        <CheckBox Content="{DynamicResource Str.Request.TimeoutUseDefault}" IsChecked="{Binding UseDefaultTimeout}"/>
+                        <NumericUpDown Value="{Binding TimeoutSeconds}" FormatString="0" Minimum="1"
+                                       IsEnabled="{Binding !UseDefaultTimeout}"
+                                       AutomationProperties.Name="{DynamicResource Str.Request.Timeout}"/>
+                        <TextBlock Text="{Binding DefaultTimeoutSource}" IsVisible="{Binding UseDefaultTimeout}"
+                                   TextWrapping="Wrap" FontSize="{StaticResource FontSizeCaption}"
+                                   Foreground="{DynamicResource ApiConnectTool.Brush.TextMuted}"/>
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="{DynamicResource Str.Settings.Proxy}" FontWeight="SemiBold"/>

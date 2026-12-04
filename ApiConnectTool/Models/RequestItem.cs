@@ -25,7 +25,9 @@ public partial class RequestItem : ObservableObject, IRenamable
     public string Body { get; set; } = string.Empty;
     public ObservableCollection<KeyValueItem> FormData { get; set; } = new();
     public string? BodyFilePath { get; set; }
-    public int TimeoutSeconds { get; set; } = 30;
+    /// <summary>This request's own timeout, or null to use the default (the collection's, else
+    /// the Preferences one). See <see cref="RequestTimeouts"/>.</summary>
+    public int? TimeoutSeconds { get; set; }
     public bool FollowRedirects { get; set; } = true;
     public string ProxyUrl { get; set; } = string.Empty;
     public bool IgnoreCertificateErrors { get; set; }

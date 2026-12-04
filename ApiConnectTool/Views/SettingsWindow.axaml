@@ -8,8 +8,8 @@
         x:Class="ApiConnectTool.Views.SettingsWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="Preferences"
-        Width="420" Height="460"
-        MinWidth="360" MinHeight="440"
+        Width="420" Height="560"
+        MinWidth="360" MinHeight="540"
         WindowStartupLocation="CenterOwner"
         views:HelpContext.TopicId="preferences">
 
@@ -43,6 +43,12 @@
                        TextWrapping="Wrap" Opacity="0.7" FontSize="{StaticResource FontSizeCaption}"/>
             <CheckBox Content="Skip this prompt (always name copies &quot;Copy of &lt;original&gt;&quot;)"
                       IsChecked="{Binding SkipSaveAsConfirmation}" Margin="0,4,0,0"/>
+
+            <TextBlock Text="{DynamicResource Str.Preferences.DefaultTimeout}" FontWeight="SemiBold" Margin="0,16,0,0"/>
+            <TextBlock Text="{DynamicResource Str.Preferences.DefaultTimeoutHelp}"
+                       TextWrapping="Wrap" Opacity="0.7" FontSize="{StaticResource FontSizeCaption}"/>
+            <NumericUpDown Value="{Binding DefaultTimeoutSeconds}" FormatString="0" Minimum="1" Margin="0,4,0,0"
+                           AutomationProperties.Name="{DynamicResource Str.Preferences.DefaultTimeout}"/>
         </StackPanel>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8"

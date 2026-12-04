@@ -66,11 +66,11 @@ public sealed class CollectionEnvironmentPersistenceTests : IDisposable
 
         using var document = JsonDocument.Parse(File.ReadAllText(MainPath));
 
-        Assert.Equal(11, Workspace.CurrentSchemaVersion);
+        Assert.Equal(12, Workspace.CurrentSchemaVersion);
         Assert.Equal(Workspace.CurrentSchemaVersion, document.RootElement.GetProperty("SchemaVersion").GetInt32());
-        // A build whose CurrentSchemaVersion is 10 sees 11 as a future schema and refuses it;
+        // A build whose CurrentSchemaVersion is 11 sees 12 as a future schema and refuses it;
         // FutureWorkspaceSchemaTests covers that refusal path.
-        Assert.True(document.RootElement.GetProperty("SchemaVersion").GetInt32() > 10);
+        Assert.True(document.RootElement.GetProperty("SchemaVersion").GetInt32() > 11);
     }
 
     [Fact]

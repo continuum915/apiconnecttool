@@ -11,5 +11,16 @@
         <TabItem Header="{DynamicResource Str.Auth.Title}">
             <components:AuthEditorControl DataContext="{Binding AuthEditor}"/>
         </TabItem>
+        <TabItem Header="{DynamicResource Str.Collection.General}">
+            <StackPanel Margin="20,16" Spacing="6" MaxWidth="480" HorizontalAlignment="Left" DataContext="{Binding DefaultTimeout}"
+                        x:DataType="vm:DefaultTimeoutEditorViewModel">
+                <TextBlock Text="{DynamicResource Str.Collection.DefaultTimeout}" FontWeight="SemiBold"/>
+                <TextBlock Text="{DynamicResource Str.Collection.DefaultTimeoutHelp}" TextWrapping="Wrap"
+                           FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource ApiConnectTool.Brush.TextMuted}"/>
+                <CheckBox Content="{Binding UsePreferencesDefaultLabel}" IsChecked="{Binding UsePreferencesDefault}"/>
+                <NumericUpDown Value="{Binding Seconds}" FormatString="0" Minimum="1" IsEnabled="{Binding !UsePreferencesDefault}"
+                               AutomationProperties.Name="{DynamicResource Str.Collection.DefaultTimeout}"/>
+            </StackPanel>
+        </TabItem>
     </TabControl>
 </Window>

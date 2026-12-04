@@ -12,7 +12,7 @@ namespace ApiConnectTool.Services;
 
 public sealed class CollectionExportService : ICollectionExportService
 {
-    public const int CurrentExportSchemaVersion = 4;
+    public const int CurrentExportSchemaVersion = 5;
 
     public string Export(RequestCollection collection, Guid sourceWorkspaceId, bool includeSecrets)
     {
@@ -63,6 +63,12 @@ public sealed class CollectionExportService : ICollectionExportService
         if (imported is null)
         {
             throw new InvalidDataException("The file is not a valid ApiConnectTool export.");
+        }
+
+        if (exportedVersion < 5)
+        {
+            // Before collection and Preferences default timeouts, every request stored 30 seconds.
+            foreach (var request in imported.Requests ?? []) RequestTimeouts.AdoptDefault(request);
         }
 
         return RemapWithFreshIds(imported);
@@ -133,6 +139,7 @@ public sealed class CollectionExportService : ICollectionExportService
         {
             Name = source.Name,
             Auth = source.Auth.Clone(false),
+            DefaultTimeoutSeconds = source.DefaultTimeoutSeconds,
             Variables = new(source.Variables.Select(variable => variable.Clone())),
             Environments = new(source.Environments.Select(environment => new RequestEnvironment
             {

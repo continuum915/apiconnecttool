@@ -29,6 +29,6 @@ Click inside the response body and press Ctrl+F to search. **Copy** copies the v
 
 ## Change request settings
 
-In **Settings**, set the timeout (the limit for a whole Send, or for each pause in a download), proxy URL and TLS certificate policy. **Follow redirects** is beside the URL. These settings are saved with the request and used in collection runs. Enable the certificate exception only for a development endpoint you control. Use [Environments and Variables](environments) for reusable URLs and [Authorization](authorization) for credentials.
+In **Settings**, set the timeout (the limit for a whole Send, or for each pause in a download), proxy URL and TLS certificate policy. A request uses the default timeout while **Use default timeout** is checked: its collection's default from **Collection Settings... > General**, or otherwise the default from **Preferences** (30 seconds unless changed). Clear the box and enter a number to give the request its own timeout. **Follow redirects** is beside the URL. These settings are saved with the request and used in collection runs. Enable the certificate exception only for a development endpoint you control. Use [Environments and Variables](environments) for reusable URLs and [Authorization](authorization) for credentials.
 
 Return to [Contents](contents).

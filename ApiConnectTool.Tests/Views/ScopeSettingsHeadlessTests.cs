@@ -71,7 +71,7 @@ public class ScopeSettingsHeadlessTests
             Assert.Equal("No auth is set on any parent", label.Text);
             collection.Auth.Type = AuthType.Bearer;
             Assert.Equal("Using Bearer Token from API", label.Text);
-            Assert.Equal(2, Assert.IsType<TabControl>(settings.Content).ItemCount);
+            Assert.Equal(3, Assert.IsType<TabControl>(settings.Content).ItemCount);
             Assert.Single(Assert.IsType<TabControl>(folderWindow.Content).Items);
         }
         finally { owner.Close(); settings.Close(); folderWindow.Close(); tab.AuthEditor.Dispose(); }

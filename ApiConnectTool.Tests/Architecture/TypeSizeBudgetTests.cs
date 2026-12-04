@@ -29,7 +29,7 @@ public class TypeSizeBudgetTests
         {
             "ApiConnectTool.Sample.NewType: measured 301 logical lines, budget 300.",
             "ApiConnectTool.ViewModels.CollectionsViewModel: measured 551 logical lines, budget 550.",
-            "ApiConnectTool.ViewModels.RequestTabViewModel: measured <missing>, budget 650; listed type no longer exists."
+            "ApiConnectTool.ViewModels.RequestTabViewModel: measured <missing>, budget 675; listed type no longer exists."
         }, violations);
     }
 

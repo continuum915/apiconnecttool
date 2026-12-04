@@ -16,6 +16,10 @@ public partial class RequestCollection : ObservableObject, IRenamable
     public ObservableCollection<RequestItem> Requests { get; set; } = new();
     public ObservableCollection<EnvironmentVariable> Variables { get; set; } = new();
 
+    /// <summary>The timeout for this collection's requests that don't set their own, or null to
+    /// use the Preferences default.</summary>
+    public int? DefaultTimeoutSeconds { get; set; }
+
     /// <summary>Environments owned by this collection, in display order. IDs are unique across the
     /// whole workspace, including global environments.</summary>
     public ObservableCollection<RequestEnvironment> Environments { get; set; } = new();

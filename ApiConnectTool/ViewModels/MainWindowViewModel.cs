@@ -36,6 +36,8 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private ProductionWarningMode _productionWarningMode;
     [ObservableProperty] private bool _isHistoryViewActive;
     [ObservableProperty] private bool _skipSaveAsConfirmation;
+    /// <summary>Preferences' default request timeout, in seconds.</summary>
+    [ObservableProperty] private int _defaultTimeoutSeconds;
     [ObservableProperty] private AppTheme _theme;
 
     public Action<AppTheme>? ThemeChangedHandler { get; set; }
@@ -130,6 +132,7 @@ public partial class MainWindowViewModel : ViewModelBase
         SelectedEnvironment = Environments.FirstOrDefault(environment => environment.Id == _workspace.SelectedEnvironmentId);
         ProductionWarningMode = _workspace.ProductionWarningMode;
         SkipSaveAsConfirmation = _workspace.SkipSaveAsConfirmation;
+        DefaultTimeoutSeconds = _workspace.DefaultTimeoutSeconds;
         Theme = Enum.IsDefined(_workspace.Theme) ? _workspace.Theme : AppTheme.Win7Light;
         RestoreSession();
         _isApplyingWorkspaceState = false;
@@ -193,6 +196,13 @@ public partial class MainWindowViewModel : ViewModelBase
         if (_isApplyingWorkspaceState) return;
         _workspace.Theme = value;
         ThemeChangedHandler?.Invoke(value);
+        SaveWorkspaceToDisk();
+    }
+
+    partial void OnDefaultTimeoutSecondsChanged(int value)
+    {
+        if (_isApplyingWorkspaceState || value <= 0) return;
+        _workspace.DefaultTimeoutSeconds = value;
         SaveWorkspaceToDisk();
     }
 
