@@ -167,6 +167,20 @@ public class MainWindowViewModelSidebarTests
     }
 
     [Fact]
+    public void MoveFolderToAnotherCollection_OpenTabsOfItsRequestsFollowIntoTheNewCollection()
+    {
+        var nested = AddRequest(_api, "nested", _admin.Id);
+        var tab = OpenTab(nested);
+        var savesBefore = _service.SaveCallCount;
+
+        Assert.True(_vm.CollectionsPanel.MoveFolder(_users, _auth, null, 0));
+
+        Assert.Same(_auth, tab.CollectionProvider!());
+        Assert.Equal(new[] { tab }, _vm.OpenRequests);
+        Assert.Equal(savesBefore + 1, _service.SaveCallCount);
+    }
+
+    [Fact]
     public async Task DeleteCollection_SaveFailure_KeepsTheDeletionInMemoryAndShowsTheSaveError()
     {
         _service.SaveException = new UnauthorizedAccessException("read-only");

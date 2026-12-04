@@ -161,6 +161,7 @@
     <x:String x:Key="Str.MoveRequest.Title">Move Request</x:String>
     <x:String x:Key="Str.MoveRequest.Message">Move "{0}" to:</x:String>
     <x:String x:Key="Str.MoveRequest.Move">Move</x:String>
+    <x:String x:Key="Str.MoveFolder.Title">Move Folder</x:String>
 
     <x:String x:Key="Str.RequestActions.MoveTo">Move to…</x:String>
     <x:String x:Key="Str.RequestActions.MoveUp">Move Up</x:String>
@@ -487,6 +488,7 @@
     <x:String x:Key="Str.Navigator.Delete">De_lete</x:String>
     <x:String x:Key="Str.Navigator.FolderSettings">Folder _Settings...</x:String>
     <x:String x:Key="Str.Navigator.RunFolder">R_un Folder...</x:String>
+    <x:String x:Key="Str.Navigator.AddSubfolder">Add _Folder</x:String>
     <x:String x:Key="Str.Navigator.Expand">Expand or collapse</x:String>
     <x:String x:Key="Str.Navigator.HistoryResend">_Resend in New Tab</x:String>
     <x:String x:Key="Str.Navigator.HistoryCompare">_Compare...</x:String>

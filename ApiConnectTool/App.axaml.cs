@@ -38,6 +38,8 @@ namespace ApiConnectTool
                     Views.SaveRequestAsWindow.ShowAsync(mainWindow, request);
                 viewModel.CollectionsPanel.MoveDestinationPromptHandler = (request, destinations, current) =>
                     Views.MoveRequestWindow.ShowAsync(mainWindow, request, destinations, current);
+                viewModel.CollectionsPanel.FolderMoveDestinationPromptHandler = (folder, destinations, current) =>
+                    Views.MoveRequestWindow.ShowAsync(mainWindow, folder, destinations, current);
                 viewModel.UnsavedChangesPromptHandler = dirtyTabs =>
                     Views.UnsavedChangesWindow.ShowAsync(mainWindow, dirtyTabs);
                 viewModel.ExitWithUnsavedWorkspacePromptHandler = failureDetail =>

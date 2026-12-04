@@ -33,6 +33,8 @@ namespace ApiConnectTool.Views.Components
                 }
             };
             NavigatorTree.AddHandler(KeyDownEvent, OnTreeKeyDown, RoutingStrategies.Tunnel);
+            // Lives as long as the tree: its handlers are attached to it.
+            _ = new NavigatorDragDrop(NavigatorTree, () => Panel, request => ViewModel?.OpenRequestCommand.Execute(request));
             HistoryList.AddHandler(KeyDownEvent, OnHistoryKeyDown, RoutingStrategies.Tunnel);
             SearchResultsList.AddHandler(KeyDownEvent, OnSearchResultKeyDown, RoutingStrategies.Tunnel);
         }
@@ -214,6 +216,26 @@ namespace ApiConnectTool.Views.Components
             if (sender is MenuItem { Tag: CollectionFolder folder }) Panel?.AddRequestToFolderCommand.Execute(folder);
         }
 
+        private void OnAddSubfolderClick(object? sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem { Tag: CollectionFolder folder }) Panel?.AddSubfolderCommand.Execute(folder);
+        }
+
+        private void OnMoveFolderToClick(object? sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem { Tag: CollectionFolder folder }) Panel?.MoveFolderToCommand.Execute(folder);
+        }
+
+        private void OnMoveFolderUpClick(object? sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem { Tag: CollectionFolder folder }) Panel?.MoveFolderUpCommand.Execute(folder);
+        }
+
+        private void OnMoveFolderDownClick(object? sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem { Tag: CollectionFolder folder }) Panel?.MoveFolderDownCommand.Execute(folder);
+        }
+
         private void OnRenameFolderClick(object? sender, RoutedEventArgs e)
         {
             if (sender is MenuItem { Tag: CollectionFolder folder }) BeginRename(folder);
@@ -275,16 +297,6 @@ namespace ApiConnectTool.Views.Components
         {
             if (sender is MenuItem { Tag: RequestItem request } && Panel is { } panel)
                 await panel.DeleteRequestCommand.ExecuteAsync(request);
-        }
-
-        private void OnRequestRowPointerPressed(object? sender, PointerPressedEventArgs e)
-        {
-            if (sender is not Control { DataContext: RequestItem request } row ||
-                e.Source is Control source && (source is TextBox || source.FindAncestorOfType<TextBox>() is not null) ||
-                !e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) return;
-
-            if (Panel is { } panel) panel.SelectedNode = request;
-            ViewModel?.OpenRequestCommand.Execute(request);
         }
 
         // Inline rename. Two-way binding already writes keystrokes into the model; on blur the

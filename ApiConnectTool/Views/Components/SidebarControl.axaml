@@ -15,7 +15,8 @@
 
     <!-- Classic navigator: Collections and History tabs, a search box, and a compact tree.
          Row actions live in context menus (right-click, Shift+F10, the Menu key) and in the
-         Collection and Request menus; rows carry no buttons. -->
+         Collection and Request menus; rows carry no buttons. Rows can be dragged to move them
+         (see NavigatorDragDrop). -->
     <UserControl.Styles>
         <Style Selector="RadioButton.nav-tab">
             <Setter Property="Template">
@@ -277,9 +278,14 @@
                                 <Grid.ContextMenu>
                                     <ContextMenu>
                                         <MenuItem Header="{DynamicResource Str.Menu.Collection.AddRequest}" Tag="{Binding Folder}" Click="OnAddRequestToFolderClick"/>
+                                        <MenuItem Header="{DynamicResource Str.Navigator.AddSubfolder}" Tag="{Binding Folder}" Click="OnAddSubfolderClick"/>
                                         <MenuItem Header="{DynamicResource Str.Navigator.Rename}" Tag="{Binding Folder}" Click="OnRenameFolderClick"/>
                                         <MenuItem Header="{DynamicResource Str.Navigator.RunFolder}" Tag="{Binding Folder}" Click="OnRunFolderClick"/>
                                         <MenuItem Header="{DynamicResource Str.Navigator.FolderSettings}" Tag="{Binding Folder}" Click="OnFolderSettingsClick"/>
+                                        <Separator/>
+                                        <MenuItem Header="{DynamicResource Str.Menu.Request.MoveTo}" Tag="{Binding Folder}" Click="OnMoveFolderToClick"/>
+                                        <MenuItem Header="{DynamicResource Str.RequestActions.MoveUp}" Tag="{Binding Folder}" Click="OnMoveFolderUpClick"/>
+                                        <MenuItem Header="{DynamicResource Str.RequestActions.MoveDown}" Tag="{Binding Folder}" Click="OnMoveFolderDownClick"/>
                                         <Separator/>
                                         <MenuItem Header="{DynamicResource Str.Navigator.Delete}" Tag="{Binding Folder}" Click="OnDeleteFolderClick"/>
                                     </ContextMenu>
@@ -296,8 +302,7 @@
                         </TreeDataTemplate>
 
                         <DataTemplate DataType="models:RequestItem">
-                            <Grid Classes="nav-row" ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding Name}"
-                                  PointerPressed="OnRequestRowPointerPressed">
+                            <Grid Classes="nav-row" ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding Name}">
                                 <Grid.ContextMenu>
                                     <ContextMenu>
                                         <MenuItem Header="{DynamicResource Str.Navigator.Open}" Tag="{Binding}" Click="OnOpenRequestClick"/>

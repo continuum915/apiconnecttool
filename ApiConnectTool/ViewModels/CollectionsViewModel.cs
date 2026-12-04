@@ -98,27 +98,7 @@ public partial class CollectionsViewModel : ObservableObject
 
     /// <summary>Every place a request can be saved or moved to, in sidebar order: each
     /// collection's root followed by its folders depth-first.</summary>
-    public IReadOnlyList<SaveDestination> GetSaveDestinations()
-    {
-        var destinations = new List<SaveDestination>();
-        foreach (var collection in Collections)
-        {
-            destinations.Add(new SaveDestination(collection, null, collection.Name, collection.Name, 0));
-            AddFolderDestinations(collection, null, collection.Name, 1, destinations);
-        }
-
-        return destinations;
-    }
-
-    private static void AddFolderDestinations(RequestCollection collection, Guid? parentFolderId, string parentPath, int depth, List<SaveDestination> destinations)
-    {
-        foreach (var folder in collection.Folders.Where(folder => folder.ParentFolderId == parentFolderId).OrderBy(folder => folder.SortOrder))
-        {
-            var path = $"{parentPath} / {folder.Name}";
-            destinations.Add(new SaveDestination(collection, folder.Id, path, folder.Name, depth));
-            AddFolderDestinations(collection, folder.Id, path, depth + 1, destinations);
-        }
-    }
+    public IReadOnlyList<SaveDestination> GetSaveDestinations() => CollectionTreeMoves.Destinations(Collections);
 
     public SaveDestination? DestinationOf(RequestItem request, IReadOnlyList<SaveDestination> destinations)
     {
@@ -131,6 +111,11 @@ public partial class CollectionsViewModel : ObservableObject
     /// destination, and its current one; returns the chosen destination or null to cancel. When
     /// unset (e.g. in tests), Move to... does nothing.</summary>
     public Func<RequestItem, IReadOnlyList<SaveDestination>, SaveDestination?, Task<SaveDestination?>>? MoveDestinationPromptHandler { get; set; }
+
+    /// <summary>Set by the View to ask where to move a folder, like
+    /// <see cref="MoveDestinationPromptHandler"/>; the destinations offered never include the
+    /// folder itself or its subfolders. When unset, folder Move to... does nothing.</summary>
+    public Func<CollectionFolder, IReadOnlyList<SaveDestination>, SaveDestination?, Task<SaveDestination?>>? FolderMoveDestinationPromptHandler { get; set; }
 
     /// <summary>Set by the View to confirm a sidebar delete by item kind and display name.
     /// An unset handler refuses deletion.</summary>
@@ -149,36 +134,48 @@ public partial class CollectionsViewModel : ObservableObject
         var destinations = GetSaveDestinations();
         var current = DestinationOf(request, destinations);
         var chosen = await MoveDestinationPromptHandler(request, destinations, current);
-        if (chosen is null || chosen.IsSameLocation(current))
+        if (chosen is not null && !chosen.IsSameLocation(current))
         {
-            return;
+            MoveRequest(request, chosen.Collection, chosen.FolderId, int.MaxValue);
         }
-
-        MoveRequest(request, chosen.Collection, chosen.FolderId, int.MaxValue);
     }
 
     [RelayCommand]
-    private void MoveRequestUp(RequestItem? request) => MoveRequestWithinSiblings(request, -1);
+    private void MoveRequestUp(RequestItem? request) => MoveWithinSiblings(request, -1);
 
     [RelayCommand]
-    private void MoveRequestDown(RequestItem? request) => MoveRequestWithinSiblings(request, +1);
+    private void MoveRequestDown(RequestItem? request) => MoveWithinSiblings(request, +1);
 
-    private void MoveRequestWithinSiblings(RequestItem? request, int offset)
+    /// <summary>Sidebar folder "Move to...": moves the folder, with everything in it, to the end
+    /// of the chosen collection or folder.</summary>
+    [RelayCommand]
+    private async Task MoveFolderToAsync(CollectionFolder? folder)
     {
-        var collection = request is null ? null : Collections.FirstOrDefault(candidate => candidate.Requests.Contains(request));
-        if (request is null || collection is null)
+        if (folder is null || FolderMoveDestinationPromptHandler is null ||
+            CollectionTreeMoves.FolderDestinations(Collections, folder) is not { } offer)
         {
             return;
         }
 
-        var siblings = collection.Requests.Where(r => r.FolderId == request.FolderId).OrderBy(r => r.SortOrder).ToList();
-        var targetIndex = siblings.IndexOf(request) + offset;
-        if (targetIndex < 0 || targetIndex >= siblings.Count)
+        var chosen = await FolderMoveDestinationPromptHandler(folder, offer.Destinations, offer.Current);
+        if (chosen is not null && !chosen.IsSameLocation(offer.Current))
         {
-            return;
+            MoveFolder(folder, chosen.Collection, chosen.FolderId, int.MaxValue);
         }
+    }
 
-        MoveRequest(request, collection, request.FolderId, targetIndex);
+    [RelayCommand]
+    private void MoveFolderUp(CollectionFolder? folder) => MoveWithinSiblings(folder, -1);
+
+    [RelayCommand]
+    private void MoveFolderDown(CollectionFolder? folder) => MoveWithinSiblings(folder, +1);
+
+    private void MoveWithinSiblings(object? item, int offset)
+    {
+        if (item is not null && CollectionTreeMoves.MoveWithinSiblings(Collections, item, offset))
+        {
+            Commit();
+        }
     }
 
     /// <summary>
@@ -186,33 +183,51 @@ public partial class CollectionsViewModel : ObservableObject
     /// <paramref name="targetIndex"/> among its new siblings (requests sharing the same
     /// collection + FolderId) and renumbering that sibling group's SortOrder to match - the same
     /// path handles a cross-collection move, a cross-folder move, and a plain same-folder
-    /// reorder. Backs the sidebar's Move to... / Move Up / Move Down actions.
+    /// reorder. Backs the sidebar's Move to... / Move Up / Move Down actions and drag and drop.
     /// </summary>
     public void MoveRequest(RequestItem request, RequestCollection targetCollection, Guid? targetFolderId, int targetIndex)
     {
-        var sourceCollection = Collections.FirstOrDefault(candidate => candidate.Requests.Contains(request));
-        if (sourceCollection is null)
+        if (CollectionTreeMoves.MoveRequest(Collections, request, targetCollection, targetFolderId, targetIndex))
         {
-            return;
+            Commit();
         }
+    }
 
-        var sourceFolderId = request.FolderId;
-        sourceCollection.Requests.Remove(request);
-        request.FolderId = targetFolderId;
-
-        if (!targetCollection.Requests.Contains(request))
+    /// <summary>Moves a folder, with its subfolders and requests, under
+    /// <paramref name="parentFolderId"/> (null for the top level) of
+    /// <paramref name="targetCollection"/> at <paramref name="targetIndex"/> among the folders
+    /// there. Refused (returns false) when that parent is the folder itself or inside it.</summary>
+    public bool MoveFolder(CollectionFolder folder, RequestCollection targetCollection, Guid? parentFolderId, int targetIndex)
+    {
+        var source = Collections.FirstOrDefault(candidate => candidate.Folders.Contains(folder));
+        if (source is null || !CollectionTreeMoves.MoveFolder(source, folder, targetCollection, parentFolderId, targetIndex))
         {
-            targetCollection.Requests.Add(request);
-        }
-
-        RenumberSiblingSortOrders(targetCollection, targetFolderId, request, targetIndex);
-        if (!ReferenceEquals(sourceCollection, targetCollection) || sourceFolderId != targetFolderId)
-        {
-            // Close the gap the request left behind in its old sibling group.
-            RenumberSiblingSortOrders(sourceCollection, sourceFolderId);
+            return false;
         }
 
         Commit();
+        return true;
+    }
+
+    /// <summary>What dropping <paramref name="dragged"/> at <paramref name="fraction"/> of
+    /// <paramref name="target"/>'s row would do, or null if that drop isn't allowed. Both are
+    /// navigator tree items. See <see cref="NavigatorDropPlanner"/> for the rules.</summary>
+    public DropPlan? PlanDrop(object dragged, object target, double fraction) =>
+        NavigatorDropPlanner.Plan(Collections, dragged, target, fraction);
+
+    /// <summary>Carries out a navigator drag and drop, then selects the moved item. Returns false
+    /// when the drop isn't allowed.</summary>
+    public bool Drop(object dragged, object target, double fraction)
+    {
+        var model = NavigatorDropPlanner.Model(dragged);
+        if (model is null || PlanDrop(dragged, target, fraction) is not { } plan || !CollectionTreeMoves.Apply(Collections, model, plan))
+        {
+            return false;
+        }
+
+        Commit();
+        RaiseNodeAdded(model);
+        return true;
     }
 
     /// <summary>Places a newly saved snapshot without persisting. The caller owns the disk
@@ -459,7 +474,7 @@ public partial class CollectionsViewModel : ObservableObject
 
         var insertAt = collection.Requests.IndexOf(request) + 1;
         collection.Requests.Insert(insertAt, copy);
-        RenumberSiblingSortOrders(collection, copy.FolderId);
+        CollectionTreeMoves.RenumberRequests(collection, copy.FolderId);
         Commit();
     }
 
@@ -513,6 +528,30 @@ public partial class CollectionsViewModel : ObservableObject
         RaiseNodeAdded(folder);
     }
 
+    /// <summary>Adds a new subfolder inside <paramref name="parent"/>, after its existing
+    /// subfolders, and opens it for rename.</summary>
+    [RelayCommand]
+    private void AddSubfolder(CollectionFolder? parent)
+    {
+        var collection = parent is null ? null : Collections.FirstOrDefault(candidate => candidate.Folders.Contains(parent));
+        if (parent is null || collection is null)
+        {
+            return;
+        }
+
+        var siblings = collection.Folders.Where(f => f.ParentFolderId == parent.Id).ToList();
+        var folder = new CollectionFolder
+        {
+            Name = NextName(siblings.Select(f => f.Name), "New Folder"),
+            ParentFolderId = parent.Id,
+            SortOrder = siblings.Count
+        };
+        collection.Folders.Add(folder);
+        Commit();
+        BeginRename(folder);
+        RaiseNodeAdded(folder);
+    }
+
     [RelayCommand]
     private void RenameFolder(CollectionFolder? folder)
     {
@@ -527,10 +566,10 @@ public partial class CollectionsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Deleting a folder never deletes its contents - requests inside it move to the collection
-    /// root and any (currently UI-unreachable, since AddFolder only creates top-level folders)
-    /// subfolders are promoted to top-level, matching the "don't silently destroy
-    /// user data" posture used elsewhere in this codebase (e.g. workspace write recovery).
+    /// Deleting a folder never deletes its contents - its requests and subfolders move up to the
+    /// folder's own parent (the collection root for a top-level folder), matching the "don't
+    /// silently destroy user data" posture used elsewhere in this codebase (e.g. workspace write
+    /// recovery).
     /// </summary>
     [RelayCommand]
     private async Task DeleteFolderAsync(CollectionFolder? folder)
@@ -547,18 +586,20 @@ public partial class CollectionsViewModel : ObservableObject
             return;
         }
 
+        var parentId = folder.ParentFolderId;
         foreach (var request in collection.Requests.Where(r => r.FolderId == folder.Id))
         {
-            request.FolderId = null;
+            request.FolderId = parentId;
         }
 
         foreach (var childFolder in collection.Folders.Where(f => f.ParentFolderId == folder.Id))
         {
-            childFolder.ParentFolderId = null;
+            childFolder.ParentFolderId = parentId;
         }
 
         collection.Folders.Remove(folder);
-        RenumberSiblingSortOrders(collection, null);
+        CollectionTreeMoves.RenumberRequests(collection, parentId);
+        CollectionTreeMoves.RenumberFolders(collection, parentId);
         Commit();
     }
 
@@ -626,29 +667,6 @@ public partial class CollectionsViewModel : ObservableObject
     {
         Refresh();
         _persist();
-    }
-
-    /// <summary>
-    /// Renumbers SortOrder (0, 1, 2, ...) for every request in <paramref name="collection"/>
-    /// sharing <paramref name="folderId"/>, ordered by current SortOrder. When
-    /// <paramref name="pinnedItem"/> is given, it's pulled out of that order first and reinserted
-    /// at <paramref name="pinnedIndex"/> before renumbering - used to place a moved/duplicated
-    /// item at a specific position among its new siblings rather than wherever its prior
-    /// SortOrder would otherwise sort it.
-    /// </summary>
-    internal static void RenumberSiblingSortOrders(RequestCollection collection, Guid? folderId, RequestItem? pinnedItem = null, int pinnedIndex = 0)
-    {
-        var siblings = collection.Requests.Where(r => r.FolderId == folderId).OrderBy(r => r.SortOrder).ToList();
-        if (pinnedItem is not null)
-        {
-            siblings.Remove(pinnedItem);
-            siblings.Insert(Math.Clamp(pinnedIndex, 0, siblings.Count), pinnedItem);
-        }
-
-        for (var i = 0; i < siblings.Count; i++)
-        {
-            siblings[i].SortOrder = i;
-        }
     }
 
     internal static string NextRequestName(RequestCollection collection, string baseName) =>
